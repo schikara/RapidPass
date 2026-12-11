@@ -5,8 +5,258 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hall Pass Project Demo</title>
 <style>
-*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#a94f36;color:#fff;font-family:Arial,Helvetica,sans-serif;padding:24px}.wrapper{width:min(100%,460px)}.pass{background:#fa7250;border:1px solid #ffad96;border-radius:15px;box-shadow:0 8px 20px #803b2925;overflow:hidden}.heading{display:flex;gap:16px;align-items:flex-start;padding:20px 28px 4px}.heading svg{width:26px;height:26px;margin-top:6px}.destination{position:relative}.destination select{font-size:28px;font-weight:700;max-width:100%;padding-right:22px}.subtitle{font-size:17px;margin-top:5px}.from{display:flex;align-items:center;gap:9px;font-size:14px;padding-right:14px}.line{height:2px;background:#ffffff65;flex:1}.pill{display:flex;align-items:center;gap:6px;background:#ffffff29;border-radius:30px;padding:7px 10px}.pill select{font-size:14px;font-weight:600;max-width:150px}select{appearance:auto;color:inherit;background:transparent;border:0;font-family:inherit;cursor:pointer;outline-offset:4px}select option,select optgroup{background:#703b29;color:white}.timer{position:relative;width:198px;height:198px;margin:52px auto 30px;display:grid;place-items:center}.timer>svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}.center{text-align:center;display:grid;justify-items:center;gap:12px}.walker{width:44px;height:44px;color:#ffffff80}.time{font-size:25px;font-weight:600;font-variant-numeric:tabular-nums}.demo{text-align:center;font-size:14px;margin:0 10px 14px}.action{display:block;width:calc(100% - 44px);margin:0 22px 15px;padding:28px 8px;border:0;border-radius:11px;background:#ffffff2c;color:white;font-size:25px;font-weight:700;cursor:pointer}.action:hover{background:#ffffff40}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:12px;background:#fff;border-radius:11px;padding:20px;color:#1d194e}.stat{text-align:center;background:#f3f4f5;border-radius:9px;padding:14px 4px}.stat strong{display:block;font-size:24px}.stat span{display:block;color:#788092;font-size:16px;margin-top:4px}.banner{text-align:center;font-size:12px;letter-spacing:1px;font-weight:bold;margin-bottom:12px;color:#fff4ed}.status{text-align:center;font-size:13px;min-height:18px;margin-top:10px}@media(max-width:360px){.heading{padding-left:16px;gap:8px}.destination select{font-size:22px}.stats{gap:6px;padding:12px}.stat span{font-size:13px}}
+* {
+    box-sizing: border-box;
+}
 
+body {
+    margin: 0;
+    min-height: 100dvh;
+    display: grid;
+    place-items: center;
+    background: #a94f36;
+    color: #fff;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+    font-weight: 400;
+    padding: 24px;
+}
+
+.wrapper {
+    width: min(100%, 460px);
+}
+
+.pass {
+    background: #fa7250;
+    border: 1px solid #ffad96;
+    border-radius: 15px;
+    box-shadow: 0 8px 20px #803b2925;
+    overflow: hidden;
+}
+
+.heading {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    padding: 20px 28px 4px;
+}
+
+.heading svg {
+    width: 26px;
+    height: 26px;
+    margin-top: 6px;
+}
+
+.destination {
+    position: relative;
+}
+
+.destination select {
+    font-size: 28px;
+    font-weight: 600;
+    max-width: 100%;
+    padding-right: 22px;
+}
+
+.subtitle {
+    font-size: 17px;
+    font-weight: 400;
+    margin-top: 5px;
+}
+
+.from {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 14px;
+    padding-right: 14px;
+}
+
+.line {
+    height: 2px;
+    background: #ffffff65;
+    flex: 1;
+}
+
+.pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: #ffffff29;
+    border-radius: 30px;
+    padding: 7px 10px;
+}
+
+.pill select {
+    font-size: 14px;
+    font-weight: 500;
+    max-width: 150px;
+}
+
+select {
+    appearance: auto;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    font-family: inherit;
+    cursor: pointer;
+    outline-offset: 4px;
+}
+
+select option,
+select optgroup {
+    background: #703b29;
+    color: white;
+    font-size: 15px;
+    font-weight: 400;
+}
+
+.timer {
+    position: relative;
+    width: 198px;
+    height: 198px;
+    margin: 52px auto 30px;
+    display: grid;
+    place-items: center;
+}
+
+.timer > svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+}
+
+.center {
+    text-align: center;
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+}
+
+.walker {
+    width: 44px;
+    height: 44px;
+    color: #ffffff80;
+}
+
+.time {
+    font-size: 25px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+}
+
+.demo {
+    text-align: center;
+    font-size: 14px;
+    font-weight: 500;
+    margin: 0 10px 14px;
+}
+
+.action {
+    display: block;
+    width: calc(100% - 44px);
+    margin: 0 22px 15px;
+    padding: 28px 8px;
+    border: 1px solid #ffffff20;
+    border-radius: 11px;
+    background: #ffffff2c;
+    color: white;
+    font-family: inherit;
+    font-size: 25px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.action:hover {
+    background: #ffffff40;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin-top: 12px;
+    background: #fff;
+    border-radius: 11px;
+    padding: 20px;
+    color: #1d194e;
+}
+
+.stat {
+    text-align: center;
+    background: #f3f4f5;
+    border-radius: 9px;
+    padding: 14px 4px;
+}
+
+.stat strong {
+    display: block;
+    font-size: 24px;
+    font-weight: 600;
+}
+
+.stat span {
+    display: block;
+    color: #788092;
+    font-size: 16px;
+    font-weight: 400;
+    margin-top: 4px;
+}
+
+.banner {
+    text-align: center;
+    font-size: 12px;
+    letter-spacing: 1px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    color: white;
+}
+
+.status {
+    text-align: center;
+    font-size: 13px;
+    min-height: 18px;
+    margin-top: 10px;
+}
+
+.wrapper::before {
+    content: "SIMULATION — NOT VALID FOR SCHOOL USE";
+    display: block;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    margin-bottom: 12px;
+}
+
+.wrapper::after {
+    content: "Local demonstration only";
+    display: block;
+    text-align: center;
+    font-size: 13px;
+    margin-top: 10px;
+}
+
+@media (max-width: 360px) {
+    .heading {
+        padding-left: 16px;
+        gap: 8px;
+    }
+
+    .destination select {
+        font-size: 22px;
+    }
+
+    .stats {
+        gap: 6px;
+        padding: 12px;
+    }
+
+    .stat span {
+        font-size: 13px;
+    }
+}
 body[data-theme="bathroom"]{background:linear-gradient(135deg,#1d426e,#08264c)}body[data-theme="bathroom"] .pass{background:linear-gradient(145deg,#1c508e,#0b3164);border-color:#7596b9}body[data-theme="bathroom"] .action{background:linear-gradient(120deg,#336b9f,#104d82)}body[data-theme="class"]{background:linear-gradient(135deg,#a43f65,#901969)}body[data-theme="class"] .pass{background:linear-gradient(145deg,#e94b98,#d52d98);border-color:#f49acb}body[data-theme="class"] .action{background:#ffffff26}.action{border:1px solid #ffffff22}.demo{font-size:13px;font-weight:600}.heading svg{flex-shrink:0}.destination{min-width:0}.destination select{width:auto;max-width:100%;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath fill='white' opacity='.8' d='M0 0h12L6 7z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 6px center}.pill select{appearance:none}.timer{margin-top:52px}.banner{color:white}.status{color:white}body[data-theme="bathroom"] select option,body[data-theme="bathroom"] select optgroup{background:#183d69}body[data-theme="class"] select option,body[data-theme="class"] select optgroup{background:#942564}
 .wrapper{width:min(100%,416px)}.pass{border-radius:13px}.heading{padding:20px 27px 4px;gap:15px}.destination select{font-size:26px;background-size:8px 6px;background-position:right 3px center;padding-right:15px}.subtitle{font-size:16px;margin-top:4px}.from{font-size:14px;gap:9px}.pill{padding:6px 10px}.pill svg{width:15px;height:15px;flex-shrink:0}.timer{width:188px;height:188px;margin:46px auto 26px}.walker{width:43px;height:43px}.center{gap:10px}.time{font-size:23px}.demo{font-size:13px;font-weight:500;margin-bottom:14px}.action{width:calc(100% - 40px);margin:0 20px 14px;min-height:88px;padding:23px 8px;border-color:transparent;font-size:24px}.stats{gap:13px;padding:18px;margin-top:11px}.stat{padding:14px 4px}.stat strong{font-size:22px}.stat span{font-size:15px}.banner{font-size:11px}.status{font-size:12px}
 .walker{color:rgba(255,255,255,.49);width:43px;height:43px} .destination select{background-size:7px 5px;background-position:right 2px center;padding-right:12px}
