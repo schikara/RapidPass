@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hall pass</title>
+<meta name="claude:search" content="A classroom hall pass timer. Pick a destination and the class you are leaving, start a pass, and a large countdown ring fills the screen, colored teal for classes, amber for lockers and indigo for the restroom. A teacher screen lists everyone out of the room live. Similar to digital hall pass and sign-out apps.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Archivo:wght@400;600;800&family=Archivo+Narrow:wght@600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly, quick, readable from across a classroom.
+   IDEA: the paper hall pass on a lanyard, made live: each pass is a tag with a punched hole and a timer.
+   PICTURE: a blue pass card per student with a white ring that empties as the time limit runs out.
+   COLOUR and TYPE: white ground, blue pass cards on a deep blue stage; Inter for the card, Archivo elsewhere.
+   LAYOUT: tabs (Student / Teacher), one calm column for starting a pass, a grid of pass tags for the teacher. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#121417);--ink:light-dark(#16171c,#f2f2f4);--mute:light-dark(#5d6170,#a3a7b3);
+--line:light-dark(#e4e5ea,#2a2d34);--card:light-dark(#f6f6f8,#1b1e23);
+--tag:#ff6a2b;--tagInk:#2b1105;--teal:light-dark(#0f6b70,#3cc4c9);--amber:#f2a516;--red:light-dark(#d62b2b,#ff5252);
+--track:light-dark(#e9eaee,#2b2f37)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(5vw,16px);max-width:1240px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;margin:0;font-weight:800;text-wrap:balance}
+h1 span{display:inline-block;background:var(--tag);color:var(--tagInk);padding:2px 14px 4px;border-radius:10px;transform:rotate(-2deg)}
+h2{font-size:22px;margin:0 0 12px}
+nav{display:flex;gap:6px;background:var(--card);padding:5px;border-radius:999px}
+nav a{padding:10px 20px;border-radius:999px;color:var(--ink);text-decoration:none;font-weight:600;min-height:44px;display:flex;align-items:center}
+nav a[aria-current=page]{background:var(--ink);color:var(--bg)}
+.note{color:var(--mute);font-size:14px;margin:6px 0 0}
+.mode{font-size:13px;color:var(--mute)}
+section[hidden]{display:none}
+label{font-weight:600;display:block;margin:18px 0 8px}
+input,select{font:inherit;font-size:16px;width:100%;max-width:420px;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);min-height:48px}
+input:focus-visible,button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.dests{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;max-width:760px}
+.dest{font:inherit;font-weight:600;text-align:left;padding:14px 16px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;min-height:64px}
+.dest small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.dest[aria-pressed=true]{border-color:var(--tag);background:color-mix(in srgb,var(--tag) 14%,var(--bg))}
+.btn{font:inherit;font-weight:800;font-size:18px;border:0;border-radius:14px;padding:14px 28px;min-height:52px;cursor:pointer;background:var(--tag);color:var(--tagInk)}
+.btn.alt{background:var(--ink);color:var(--bg)}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line);font-size:15px;padding:8px 16px;min-height:44px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.err{color:var(--red);font-weight:600;min-height:1.5em;margin:10px 0 0}
+/* pass tag */
+.tags{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px;margin-top:8px}
+.tagc{position:relative;width:100%;max-width:380px;margin:0 auto;border-radius:22px;padding:16px 18px 14px;color:#fff;font-family:Outfit,Archivo,sans-serif;-webkit-font-smoothing:antialiased;background:linear-gradient(165deg,#66a5d8 0%,#619ed9 45%,#5c95db 100%);border:1px solid rgba(255,255,255,.4);box-shadow:0 6px 20px -8px rgba(20,40,80,.35)}
+.tagc .hd{display:flex;gap:14px;align-items:flex-start;text-align:left;padding-left:4px}
+.tagc .ico{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;margin-top:-1px;box-shadow:0 0 0 2px rgba(255,255,255,.25)}.tagc .ico svg{width:19px;height:19px}
+.tagc .dn{font-size:23px;font-weight:700;line-height:1.2;margin:0;letter-spacing:-.005em}
+.tagc .sub{font-size:13px;font-weight:500;line-height:1.3;margin:3px 0 0}
+.tagc .rule{display:flex;align-items:center;gap:8px;margin:4px 0 0 -18px;font-size:11.5px;font-weight:500}
+.tagc .rule::before{content:"";flex:1;height:1.5px;background:rgba(255,255,255,.45)}
+.tagc .chip{background:rgba(255,255,255,.2);border-radius:999px;padding:4px 10px;font-weight:600;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}.tagc .chip svg{width:13px;height:13px;flex:none}
+.tagc .btn{display:block;width:100%;background:linear-gradient(135deg,rgba(255,255,255,.2),rgba(255,255,255,.13));color:#fff;border:0;border-radius:9px;font:700 20px Outfit,Archivo,sans-serif;min-height:80px;margin-top:40px}
+.tagc .btn:hover{background:rgba(255,255,255,.24)}
+.tagc .btn{background:#fff!important;color:#123;border:0!important;border-radius:16px}.tagc.k-class .btn{color:#0a5f5e}.tagc.k-locker .btn{color:#7a4f0e}.tagc.k-bath .btn{color:#2f3290}
+.tagc .ring{width:172px;margin:38px auto 0}
+.tagc .ring .t{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.tagc .ring .clock{position:static;transform:none;text-align:center;font:600 19px/1 Outfit,Archivo,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.tagc .ring .t svg{position:static;width:26px;height:26px;margin:0;opacity:.75}
+.tagc .ring .of{position:absolute;left:0;right:0;top:calc(50% + 32px);text-align:center;font-size:11.5px;font-weight:600}
+.stage{background:#0a4f4e;border-radius:20px;padding:28px 16px}
+#myPass{position:fixed;inset:0;z-index:50;overflow:auto;background:#0a4f4e}
+#myPass[hidden]{display:none}
+#myPass.t-class{background:radial-gradient(circle at 20% 15%,#11706e,#0a4f4e 70%)}
+#myPass.t-locker{background:radial-gradient(circle at 20% 15%,#a5701d,#7a4f0e 70%)}
+#myPass.t-bath{background:radial-gradient(circle at 20% 15%,#3a3d9e,#25276b 70%)}
+.tagc.k-class{background:#129392}.tagc.k-locker{background:#e9a23b}.tagc.k-bath{background:#5357d0}
+.tagc .ico{background:rgba(255,255,255,.22)!important;box-shadow:none}
+.tagc .pick{position:relative}.tagc .pick select{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:16px;width:100%}
+.tagc .car{font-size:14px;opacity:.7;vertical-align:3px}
+.tagc input.chip{border:0;color:#fff;font:600 12px Outfit,Archivo,sans-serif;width:0;min-width:100%;text-align:right;grid-area:1/1;min-height:0;padding:4px 10px;outline:none}
+.tagc .chipw{display:inline-grid;max-width:200px;min-width:40px;margin-right:-6px;font:600 12px Outfit,Archivo,sans-serif}
+.tagc .chipw::after{content:attr(data-v) " ";visibility:hidden;white-space:pre;overflow:hidden;grid-area:1/1;padding:4px 10px}
+.tagc input.clockin{background:transparent;border:0;color:#fff;width:5.2ch;min-height:0;padding:2px 0;border-radius:6px;text-align:center;outline:none;font-size:19px}
+.tagc input.clockin:focus{background:rgba(255,255,255,.2)}
+.tiles input.num{display:block;width:100%;border:0;background:transparent;text-align:center;font:700 19px/1.3 Outfit,Archivo,sans-serif;color:#0a4f4e;padding:0;min-height:0;border-radius:5px}
+.tiles input.num:focus{background:#e6e9f0;outline:none}
+.tagc .demo{position:absolute;left:0;right:0;bottom:104px;margin:0;text-align:center;font-size:11.5px;line-height:14px;font-weight:600;opacity:.85;pointer-events:none}
+.tagc .fromsel{position:relative;margin-right:-6px;cursor:pointer}
+.tagc .fromsel select{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:16px;width:100%}
+.tagc .fromsel:focus-within{background:rgba(255,255,255,.32)}
+.tagc input.chip::placeholder{color:rgba(255,255,255,.75)}
+.tagc input.chip:focus{background:rgba(255,255,255,.3)}
+#myPass .stage{min-height:100%;display:flex;flex-direction:column;justify-content:center;border-radius:0;background:none;padding:24px 16px 56px}
+#myPass .tiles{width:100%}
+.home{position:fixed;right:10px;bottom:10px;z-index:51;width:24px;height:24px;padding:0;border:0;border-radius:6px;background:rgba(255,255,255,.18);cursor:pointer;display:grid;place-items:center}
+.home svg{width:13px;height:13px}
+.home:hover{background:rgba(255,255,255,.3)}
+#resume{margin-bottom:18px}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:380px;margin:10px auto 0;background:#fff;border-radius:9px;padding:17px 18px;font-family:Outfit,Archivo,sans-serif;-webkit-font-smoothing:antialiased}
+.tiles div{background:#f5f6f8;border-radius:7px;padding:11px 6px 12px;text-align:center;color:#78829b;font-size:14px;font-weight:500;line-height:1.35}
+.tiles b{display:block;font-size:19px;font-weight:700;color:#0a4f4e;line-height:1.3}
+.ring{width:min(210px,70vw);aspect-ratio:1;margin:6px auto 10px;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .t{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.ring .t svg{transform:none;width:22%;height:auto;opacity:.75}
+.ring .clock{font:600 clamp(30px,5vw,38px)/1 Archivo,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ring .of{font-size:13px;opacity:.85;white-space:nowrap}
+
+.arc{transition:stroke .6s}
+@media(prefers-reduced-motion:reduce){.arc{transition:none}}
+.empty{padding:48px 20px;text-align:center;color:#fff;border:2px dashed var(--line);border-radius:22px}
+.stats{display:flex;flex-wrap:wrap;gap:8px 28px;margin:4px 0 18px}
+.stats b{font-size:28px;display:block;line-height:1.1}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th{font-size:13px;color:var(--mute);font-weight:600}
+.lim{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.lim input{width:90px}
+details{margin-top:28px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<div class="band">
+<header>
+  <div><h1><span>Hall pass</span></h1><p class="mode" id="mode">Connecting…</p></div>
+  <nav aria-label="Views"><a href="#student" id="nStudent">Student</a><a href="#teacher" id="nTeacher">Teacher</a></nav>
+</header>
+</div>
+
+<section class="band" id="vStudent">
+  <div id="startForm">
+    <h2>Where are you going?</h2>
+    <label for="name">Your name</label>
+    <input id="name" autocomplete="off" placeholder="First name and last initial" maxlength="40">
+    <label id="destL">Destination</label>
+    <div class="dests" id="dests" role="group" aria-labelledby="destL"></div>
+    <p class="err" id="err" role="alert"></p>
+    <button class="btn" id="go" disabled>Start pass</button>
+  </div>
+  <div id="myPass" hidden></div>
+</section>
+
+<section class="band" id="vTeacher" hidden>
+  <div class="stats" id="stats"></div>
+  <h2>Out of the room now</h2>
+  <div class="tags stage" id="active"></div>
+  <details>
+    <summary>Today's passes</summary>
+    <div class="scroll"><table class="stack"><thead><tr><th>Student</th><th>Destination</th><th>Left</th><th>Back</th><th>Time out</th></tr></thead><tbody id="hist"></tbody></table></div>
+  </details>
+  <details>
+    <summary>Settings</summary>
+    <div class="lim" style="margin-bottom:12px"><label for="tName" style="margin:0">Teacher name on passes</label><input id="tName" maxlength="40" placeholder="Mr. Smith" style="width:220px"></div>
+    <div class="lim"><label for="maxOut" style="margin:0">Students allowed out at once</label><input id="maxOut" type="number" min="1" max="30" value="2"></div>
+    <p class="note">Time limits per destination are set below. They are starting guesses; change them to fit your school.</p>
+    <div id="limits"></div>
+  </details>
+</section>
+
+<script>
+{
+const DEFAULT_DESTS=[["Boys Bathroom",5,"Miscellaneous"],["Lockers",3,"Miscellaneous"],["Journalism",30,"Classes"],["Language Arts",30,"Classes"],["Social World",30,"Classes"],["Math",30,"Classes"],["Personal World",30,"Classes"],["Science",30,"Classes"]];
+const R=88,C=2*Math.PI*R;
+const cdText=(el,lim)=>{const left=lim*60000-el;return left>=0?fmt(left+999):"+"+fmt(-left)};
+const cdLabel=(el,lim)=>lim*60000-el>=0?"\u00a0":"over time";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=ms=>{const s=Math.max(0,Math.floor(ms/1000)),m=Math.floor(s/60);return m+":"+String(s%60).padStart(2,"0")};
+const clock=t=>new Date(t).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+const dayStart=()=>{const d=new Date();d.setHours(0,0,0,0);return d.getTime()};
+let passes={},settings={maxOut:2,dests:DEFAULT_DESTS,teacher:""},db=null,chosen=null;
+let myId=null;try{myId=localStorage.getItem("hp-mine")}catch(e){}
+const setMine=id=>{myId=id;try{id?localStorage.setItem("hp-mine",id):localStorage.removeItem("hp-mine")}catch(e){}};
+
+/* storage: shared db when available, this browser otherwise */
+const local={load(){try{const j=JSON.parse(localStorage.getItem("hp-local")||"{}");passes=j.passes||{};if(j.settings)settings=j.settings}catch(e){}},
+  save(){try{localStorage.setItem("hp-local",JSON.stringify({passes,settings}))}catch(e){}}};
+async function putPass(p){passes[p.id]=p;render();if(db)await db.doc("passes/"+p.id).set(p);else local.save()}
+async function putSettings(){render();if(db)await db.doc("config/settings").set({maxOut:settings.maxOut,teacher:settings.teacher||"",dests:settings.dests.map(([name,min,group])=>({name,min,group:group||""}))});else local.save()}
+
+function ringSVG(elapsed,limitMin){
+  const lim=limitMin*60000,f=elapsed/lim;
+  const rest=Math.max(0,1-f),g=Math.min(C*.025,C*(1-rest)),w=Math.max(0,C*rest-g);
+  return `<svg viewBox="0 0 200 200" aria-hidden="true">
+  <circle cx="100" cy="100" r="${R}" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="13"/>
+  ${rest>=1?`<circle cx="100" cy="100" r="${R}" fill="none" stroke="#fff" stroke-width="13"/>`:w>0?`<circle cx="100" cy="100" r="${R}" fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round" stroke-dasharray="${w} ${C}" stroke-dashoffset="${-g/2}"/>`:""}
+  </svg>`}
+const state=(el,lim)=>el>=lim*60000?"over":"";
+const WALK=`<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="4" r="2" fill="#fff" stroke="none"/><path d="M10 21l2.5-6 2.5 2v4M8 11l3-3h3l2 4 3 1M12.5 15l.5-7"/></svg>`;
+const DOOR=`<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"><path d="M5 21V4.5L13 3v18M13 4.5h5V21M3 21h18"/><circle cx="10.5" cy="12.5" r=".9" fill="#fff"/></svg>`;
+const ROLL=`<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h12v14H6z"/><ellipse cx="18" cy="10.5" rx="2.6" ry="7"/><circle cx="18" cy="10.5" r=".9"/><path d="M6 17.5v3h6.5v-3M9 7.5v.01M9 11v.01M9 14.5v.01"/></svg>`;
+const BADGE=`<svg viewBox="0 0 12 12" fill="none" stroke="#fff" stroke-width="1.2"><rect x="1.5" y="2" width="9" height="8" rx="1"/><path d="M3.5 5h2M3.5 7h3"/><circle cx="8" cy="5.3" r=".8" fill="#fff"/></svg>`;
+const IC_CLASS=`<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 0 4 20.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v15h5.5a1.5 1.5 0 0 1 1.5 1.5z"/></svg>`;
+const IC_LOCK=`<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/><path d="M12 14.5v2.5"/></svg>`;
+const IC_BATH=`<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 12h16v2a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M6 12V6a2 2 0 0 1 3.6-1.2"/><path d="M8 19l-1 2M16 19l1 2"/></svg>`;
+const ICOL={class:"#da389d",locker:"#f86f4d",bath:"#134482"};
+const kindOf=d=>/bath|rest ?room|toilet|washroom/i.test(d)?"bath":/locker/i.test(d)?"locker":"class";
+const iconFor=d=>{const k=kindOf(d);
+  return `<span class="ico" style="background:${ICOL[k]}">${k==="bath"?IC_BATH:k==="locker"?IC_LOCK:IC_CLASS}</span>`};
+function tag(p,withBtn){
+  const el=Date.now()-p.start,over=el>p.limit*60000;
+  return `<article class="tagc k-${kindOf(p.dest)} ${state(el,p.limit)}" data-id="${esc(p.id)}">
+   <div class="hd">${iconFor(p.dest)}<div><p class="dn">${esc(p.dest)}</p><p class="sub">Out of class</p></div></div>
+   <div class="rule">from ${withBtn==="mine"?fromPill(p.student):`<span class="chip">${IC_CLASS}${esc(p.student)}</span>`}</div>
+   <div class="ring" role="timer" aria-label="${esc(p.student)}: ${cdText(el,p.limit)} ${cdLabel(el,p.limit)}">${ringSVG(el,p.limit)}
+    <div class="t">${WALK}<span class="clock">${cdText(el,p.limit)}</span><span class="of">${cdLabel(el,p.limit)}</span></div></div>
+   ${withBtn?`<button class="btn" data-end="${esc(p.id)}">End Pass</button>`:""}
+  </article>`}
+
+const active=()=>Object.values(passes).filter(p=>!p.end).sort((a,b)=>a.start-b.start);
+function renderDests(){
+  $("dests").innerHTML=settings.dests.map(([n,m],i)=>`<button class="dest" data-i="${i}" aria-pressed="${chosen===i}">${esc(n)}<small>${m} min</small></button>`).join("");
+  $("limits").innerHTML=settings.dests.map(([n,m],i)=>`<div class="lim" style="margin:8px 0"><label for="lim${i}" style="margin:0;min-width:9em">${esc(n)}</label><input id="lim${i}" data-lim="${i}" type="number" min="1" max="60" value="${m}"> min</div>`).join("");
+  $("maxOut").value=settings.maxOut;if(document.activeElement!==$("tName"))$("tName").value=settings.teacher||""}
+let sel=0;try{sel=+localStorage.getItem("hp-dest")||0}catch(e){}
+const savedName=()=>{try{return localStorage.getItem("hp-name")||""}catch(e){return ""}};
+let counts={};try{counts=JSON.parse(localStorage.getItem("hp-counts")||"{}")}catch(e){}
+let customLim=null;try{const v=parseFloat(localStorage.getItem("hp-lim"));if(v>0)customLim=v}catch(e){}
+const limText=m=>{const t=Math.round(m*60);return Math.floor(t/60)+":"+String(t%60).padStart(2,"0")};
+const parseLim=t=>{t=String(t).trim();let m;if(m=t.match(/^(\d{1,3}):(\d{1,2})$/))return +m[1]+ +m[2]/60;if(/^\d{1,3}(\.\d+)?$/.test(t))return +t;return null};
+const classList=()=>settings.dests.filter(d=>kindOf(d[0])==="class").map(d=>d[0]);
+function fromPill(v){const cl=classList();if(!cl.includes(v))v=cl[0]||"";
+  return `<span class="chip fromsel">${IC_CLASS}<span>${esc(v)}</span><select id="nm" aria-label="From">${cl.map(c=>`<option${c===v?" selected":""}>${esc(c)}</option>`).join("")}</select></span>`}
+function tilesFor(name){const nm=(name||"").toLowerCase(),now=new Date(),wk=dayStart()-now.getDay()*86400000,mo=new Date(now.getFullYear(),now.getMonth(),1).getTime();
+  const all=nm?Object.values(passes).filter(p=>p.student.toLowerCase()===nm&&p.end):[];
+  const auto={d:all.filter(p=>p.start>=dayStart()).length,w:all.filter(p=>p.start>=wk).length,m:all.filter(p=>p.start>=mo).length};
+  const cell=(k,label)=>{const v=k in counts?counts[k]:auto[k];return `<div><input class="num" id="cnt-${k}" data-cnt="${k}" inputmode="numeric" maxlength="4" aria-label="Passes ${label}" value="${esc(v)}">${label}</div>`};
+  return `<div class="tiles">${cell("d","today")}${cell("w","this week")}${cell("m","this month")}</div>`}
+function idleCard(){
+  if(sel>=settings.dests.length)sel=0;const dest=settings.dests[sel][0],lim=customLim||settings.dests[sel][1];
+  return `<article class="tagc k-${kindOf(dest)}">
+   <div class="hd">${iconFor(dest)}<div><div class="pick"><p class="dn">${esc(dest)} <span class="car">▾</span></p><select id="pickDest" aria-label="Destination">${settings.dests.map(([n,,g],i)=>`${(i===0||g!==settings.dests[i-1][2])?`${i?"</optgroup>":""}<optgroup label="${esc(g||"Other")}">`:""}<option value="${i}"${i===sel?" selected":""}>${esc(n)}</option>`).join("")}</optgroup></select></div><p class="sub">Out of class</p></div></div>
+   <div class="rule">from ${fromPill(savedName())}</div>
+   <div class="ring" role="timer" aria-label="${lim} minutes">${ringSVG(0,lim)}
+    <div class="t">${WALK}<input class="clock clockin" id="limIn" inputmode="numeric" maxlength="6" aria-label="Time on pass, minutes or m:ss" value="${limText(lim)}"><span class="of" id="msg">&nbsp;</span></div></div>
+   <button class="btn" id="startBtn">Start Pass</button>
+  </article>`}
+function render(){
+  const act=active(),mine=myId&&passes[myId]&&!passes[myId].end?passes[myId]:null;
+  const teacher=location.hash==="#teacher";$("myPass").hidden=teacher;
+  const tiles=tilesFor(mine?mine.student:savedName());
+  const key=(mine?mine.id:"idle|"+sel+"|"+JSON.stringify(settings.dests))+"|"+tiles;
+  if($("myPass").dataset.k!==key){const ae=document.activeElement,f=ae&&ae.id&&$("myPass").contains(ae)?[ae.id,ae.selectionStart]:null;$("myPass").dataset.k=key;
+    const kk=kindOf(mine?mine.dest:settings.dests[sel][0]);$("myPass").classList.toggle("t-locker",kk==="locker");$("myPass").classList.toggle("t-bath",kk==="bath");$("myPass").classList.toggle("t-class",kk==="class");
+    $("myPass").innerHTML=`<div class="stage">${mine?tag(mine,"mine"):idleCard()}${tiles}</div>`;
+    if(f&&$(f[0])){const n=$(f[0]);n.focus();try{n.setSelectionRange(f[1],f[1])}catch(e){}}}
+  $("active").innerHTML=act.length?act.map(p=>tag(p,"teacher")).join(""):`<div class="empty">Everyone is in the room.</div>`;
+  const today=Object.values(passes).filter(p=>p.start>=dayStart()).sort((a,b)=>b.start-a.start);
+  const done=today.filter(p=>p.end),avg=done.length?done.reduce((s,p)=>s+p.end-p.start,0)/done.length:0;
+  const overN=act.filter(p=>Date.now()-p.start>p.limit*60000).length;
+  $("stats").innerHTML=`<div><b>${act.length} of ${settings.maxOut}</b>out now</div><div><b>${overN}</b>over time</div><div><b>${today.length}</b>passes today</div><div><b>${done.length?fmt(avg):"–"}</b>average time out</div>`;
+  $("hist").innerHTML=today.length?today.map(p=>`<tr><td>${esc(p.student)}</td><td>${esc(p.dest)}</td><td class="n">${clock(p.start)}</td><td class="n">${p.end?clock(p.end):"out"}</td><td class="n">${fmt((p.end||Date.now())-p.start)}</td></tr>`).join(""):`<tr><td colspan="5">No passes yet today.</td></tr>`}
+function tick(){ /* update clocks in place every second */
+  for(const a of document.querySelectorAll("article[data-id]")){const p=passes[a.dataset.id];if(!p||p.end)continue;
+    const el=Date.now()-p.start,over=el>p.limit*60000;
+    a.querySelector(".ring svg").outerHTML=ringSVG(el,p.limit);
+    a.querySelector(".clock").textContent=cdText(el,p.limit);
+    a.querySelector(".of").textContent=cdLabel(el,p.limit);
+    const st=state(el,p.limit);a.classList.toggle("over",st==="over")}}
+
+/* events */
+document.addEventListener("change",e=>{if(e.target.id==="pickDest"){sel=+e.target.value;customLim=null;try{localStorage.removeItem("hp-lim")}catch(x){}try{localStorage.setItem("hp-dest",sel)}catch(x){}render()}});
+document.addEventListener("input",e=>{const k=e.target.dataset&&e.target.dataset.cnt;
+  if(k){const v=e.target.value.replace(/\D/g,"");if(v!==e.target.value)e.target.value=v;if(v==="")delete counts[k];else counts[k]=+v;try{localStorage.setItem("hp-counts",JSON.stringify(counts))}catch(x){}}});
+document.addEventListener("change",e=>{if(e.target.id!=="limIn")return;const m=parseLim(e.target.value);
+  if(m&&m>0&&m<=600){customLim=m;try{localStorage.setItem("hp-lim",m)}catch(x){}$("myPass").dataset.k="";render()}else e.target.value=limText(customLim||settings.dests[sel][1])});
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="limIn")e.target.blur()});
+document.addEventListener("input",e=>{if(e.target.id==="nm"){try{localStorage.setItem("hp-name",e.target.value)}catch(x){}}});
+document.addEventListener("change",e=>{if(e.target.id!=="nm")return;const p=myId&&passes[myId];const v=e.target.value.trim();
+  $("myPass").dataset.k="";render();
+  if(p&&!p.end&&v&&v!==p.student)putPass({...p,student:v}).catch(()=>{})});
+document.addEventListener("click",async e=>{if(!e.target.closest("#startBtn"))return;
+  const msg=t=>{if($("msg"))$("msg").textContent=t};
+  const name=($("nm")&&$("nm").value.trim())||"";
+  if(!name){msg("Type next to \"from\" first");$("nm")&&$("nm").focus();return}
+  if(active().length>=settings.maxOut){msg(`${settings.maxOut} already out`);return}
+  if(active().some(p=>p.student.toLowerCase()===name.toLowerCase())){msg("Pass already running");return}
+  const dest=settings.dests[sel][0],limit=customLim||settings.dests[sel][1];
+  const p={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),student:name,dest,limit,start:Date.now(),end:null};
+  setMine(p.id);
+  try{await putPass(p)}catch(x){setMine(null);delete passes[p.id];render();msg("Could not save. Try again")}});
+$("dests").addEventListener("click",e=>{const b=e.target.closest(".dest");if(!b)return;chosen=+b.dataset.i;renderDests();render()});
+$("name").addEventListener("input",()=>{$("go").disabled=!($("name").value.trim()&&chosen!=null);try{localStorage.setItem("hp-name",$("name").value)}catch(e){}});
+try{$("name").value=localStorage.getItem("hp-name")||""}catch(e){}
+$("go").addEventListener("click",async()=>{
+  const name=$("name").value.trim();if(!name||chosen==null)return;
+  if(active().length>=settings.maxOut){$("err").textContent=`${settings.maxOut} students are already out. Please wait for someone to come back.`;return}
+  if(active().some(p=>p.student.toLowerCase()===name.toLowerCase())){$("err").textContent="You already have a pass running.";return}
+  $("err").textContent="";const [dest,limit]=settings.dests[chosen];
+  const p={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),student:name,dest,limit,start:Date.now(),end:null};
+  setMine(p.id);chosen=null;renderDests();
+  try{await putPass(p)}catch(e){$("err").textContent="Could not save the pass. Check your connection and try again.";setMine(null);delete passes[p.id];render()}});
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-end]");if(!b)return;
+  const p=passes[b.dataset.end];if(!p||p.end)return;b.disabled=true;
+  if(p.id===myId)setMine(null);
+  try{await putPass({...p,end:Date.now()})}catch(err){b.disabled=false}});
+$("tName").addEventListener("change",e=>{settings={...settings,teacher:e.target.value.trim()};putSettings()});
+$("maxOut").addEventListener("change",e=>{settings={...settings,maxOut:Math.max(1,+e.target.value||1)};putSettings()});
+$("limits").addEventListener("change",e=>{const i=e.target.dataset.lim;if(i==null)return;
+  const d=settings.dests.map(x=>[...x]);d[i][1]=Math.max(1,Math.min(60,+e.target.value||1));settings={...settings,dests:d};putSettings()});
+
+/* routing */
+function route(){const t=location.hash==="#teacher";$("vStudent").hidden=t;$("vTeacher").hidden=!t;
+  $("nStudent").setAttribute("aria-current",t?"false":"page");$("nTeacher").setAttribute("aria-current",t?"page":"false")}
+addEventListener("hashchange",()=>{route();render()});route();
+
+local.load();renderDests();render();setInterval(tick,1000);
+
+/* connect shared storage */
+(async()=>{
+  const timer=setTimeout(()=>{if(!db)$("mode").textContent="This device only: passes are saved in this browser."},10000);
+  let d=null;try{d=window.claude&&await window.claude.use("db")}catch(e){}
+  clearTimeout(timer);
+  if(!d){$("mode").textContent="This device only: passes are saved in this browser.";return}
+  db=d;passes={};$("mode").textContent="Live: passes show on every device with this page open.";
+  db.collection("passes").where("start",">=",dayStart()-32*86400000).onSnapshot(s=>{
+    const next={};for(const x of s.docs){const v=x.data();if(v&&v.id)next[v.id]={...v}}passes=next;render()},
+    ()=>{$("mode").textContent="Lost connection to shared passes. Reload to retry."});
+  db.doc("config/settings").onSnapshot(s=>{if(s.exists){const v=s.data();
+    settings={maxOut:+v.maxOut||2,teacher:String(v.teacher||""),dests:Array.isArray(v.dests)&&v.dests.length?v.dests.map(x=>[String(x.name),+x.min||5,String(x.group||"")]):DEFAULT_DESTS};renderDests();render()}},()=>{});
+})();
+}
+</script>
+</body>
+</html>
